@@ -1,1 +1,3 @@
-<Solution />
+<Solution>
+  <Project Path="WatchMatch.Api/WatchMatch.Api.csproj" />
+</Solution>
