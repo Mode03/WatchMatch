@@ -8,10 +8,12 @@ namespace WatchMatch.Api.Services.Auth;
 public class AuthService : IAuthService
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ITokenService _tokenService;
 
-    public AuthService(UserManager<ApplicationUser> userManager)
+    public AuthService(UserManager<ApplicationUser> userManager, ITokenService tokenService)
     {
         _userManager = userManager;
+        _tokenService = tokenService;
     }
 
     public async Task<UserResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
@@ -43,6 +45,36 @@ public class AuthService : IAuthService
             Id = user.Id,
             DisplayName = user.DisplayName,
             Email = user.Email
+        };
+    }
+
+    public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email);
+
+        if (user == null)
+        {
+            throw new UnauthorizedException("Invalid email or password.");
+        }
+
+        var passwordValid = await _userManager.CheckPasswordAsync(user, request.Password);
+
+        if (!passwordValid)
+        {
+            throw new UnauthorizedException("Invalid email or password.");
+        }
+
+        var token = _tokenService.GenerateToken(user);
+
+        return new AuthResponse
+        {
+            AccessToken = token,
+            User = new UserResponse 
+            {
+                Id = user.Id,
+                DisplayName = user.DisplayName,
+                Email = user.Email
+            }
         };
     }
 }

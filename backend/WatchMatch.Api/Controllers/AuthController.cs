@@ -23,4 +23,12 @@ public class AuthController : ControllerBase
         var response = await _authService.RegisterAsync(request, cancellationToken);
         return Ok(response);
     }
+
+    [AllowAnonymous]
+    [HttpPost("login")]
+    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _authService.LoginAsync(request, cancellationToken);
+        return Ok(response);
+    }
 }
