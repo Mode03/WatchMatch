@@ -1,0 +1,31 @@
+@baseUrl = https://localhost:7262
+
+### Registration - invalid data
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+    "displayName": "",
+    "email": "invalid-email",
+    "password": "123"
+}
+
+### Registration - valid data
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+    "displayName": "Test User",
+    "email": "test@example.com",
+    "password": "TestPassword123"
+}
+
+### Registration - duplicate email
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+    "displayName": "Test User",
+    "email": "test@example.com",
+    "password": "TestPassword123"
+}
