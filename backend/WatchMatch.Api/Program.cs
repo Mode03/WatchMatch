@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WatchMatch.Api.Data;
 using WatchMatch.Api.Entities;
+using WatchMatch.Api.Exceptions;
 
 namespace WatchMatch.Api;
 
@@ -27,7 +28,12 @@ public class Program
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
 
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+        builder.Services.AddProblemDetails();
+
         var app = builder.Build();
+
+        app.UseExceptionHandler();
 
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
