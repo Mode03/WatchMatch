@@ -2,6 +2,7 @@
 using WatchMatch.Api.DTOs.Auth;
 using WatchMatch.Api.Entities;
 using WatchMatch.Api.Exceptions;
+using WatchMatch.Api.Mappings;
 using WatchMatch.Api.Services.CurrentUser;
 
 namespace WatchMatch.Api.Services.Auth;
@@ -43,12 +44,7 @@ public class AuthService : IAuthService
             throw new BadRequestException(errors);
         }
 
-        return new UserResponse
-        { 
-            Id = user.Id,
-            DisplayName = user.DisplayName,
-            Email = user.Email
-        };
+        return user.ToResponse();
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
@@ -72,12 +68,7 @@ public class AuthService : IAuthService
         return new AuthResponse
         {
             AccessToken = token,
-            User = new UserResponse 
-            {
-                Id = user.Id,
-                DisplayName = user.DisplayName,
-                Email = user.Email
-            }
+            User = user.ToResponse()
         };
     }
 
@@ -92,11 +83,6 @@ public class AuthService : IAuthService
             throw new UnauthorizedException("User is not authenticated.");
         }
 
-        return new UserResponse
-        {
-            Id = user.Id,
-            DisplayName = user.DisplayName,
-            Email = user.Email
-        };
+        return user.ToResponse();
     }
 }
