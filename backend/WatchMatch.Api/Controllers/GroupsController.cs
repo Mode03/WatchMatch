@@ -21,6 +21,20 @@ public class GroupsController : ControllerBase
     public async Task<ActionResult<GroupResponse>> Create(CreateGroupRequest request, CancellationToken cancellationToken)
     {
         var response = await _movieGroupService.CreateAsync(request, cancellationToken);
-        return StatusCode(StatusCodes.Status201Created, response); // TODO: tvarkyti, kai turesime GetById
+        return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<GroupResponse>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        var response = await _movieGroupService.GetByIdAsync(id, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<GroupResponse>>> GetMyGroups(CancellationToken cancellationToken)
+    {
+        var response = await _movieGroupService.GetMyGroupsAsync(cancellationToken);
+        return Ok(response);
     }
 }

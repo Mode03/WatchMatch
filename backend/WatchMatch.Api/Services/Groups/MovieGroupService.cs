@@ -1,6 +1,8 @@
-﻿using WatchMatch.Api.Data;
+﻿using Microsoft.EntityFrameworkCore;
+using WatchMatch.Api.Data;
 using WatchMatch.Api.DTOs.Groups;
 using WatchMatch.Api.Entities;
+using WatchMatch.Api.Exceptions;
 using WatchMatch.Api.Services.CurrentUser;
 
 namespace WatchMatch.Api.Services.Groups;
@@ -44,5 +46,61 @@ public class MovieGroupService : IMovieGroupService
             CreatedAt = movieGroup.CreatedAt,
             MemberCount = movieGroup.Members.Count
         };
+    }
+
+    public async Task<GroupResponse> GetByIdAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        var userId = _currentUserService.GetUserId();
+
+        var group = await _dbContext.MovieGroups
+            .Where(g => g.Id == groupId)
+            .Select(g => new
+            {
+                g.Id,
+                g.Name,
+                g.CreatedById,
+                g.CreatedAt,
+                MemberCount = g.Members.Count,
+                UserIsMember = g.Members.Any(m => m.UserId == userId)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (group == null)
+        {
+            throw new NotFoundException("Group was not found.");
+        }
+
+        if (!group.UserIsMember)
+        {
+            throw new ForbiddenException("You are not a member of this group.");
+        }
+
+        return new GroupResponse
+        {
+            Id = group.Id,
+            Name = group.Name,
+            CreatedById = group.CreatedById,
+            CreatedAt = group.CreatedAt,
+            MemberCount = group.MemberCount
+        };
+    }
+
+    public async Task<List<GroupResponse>> GetMyGroupsAsync(CancellationToken cancellationToken)
+    {
+        var userId = _currentUserService.GetUserId();
+
+        return await _dbContext.MovieGroups
+            .AsNoTracking()
+            .Where(g => g.Members.Any(member => member.UserId == userId))
+            .OrderByDescending(g => g.CreatedAt)
+            .Select(g => new GroupResponse
+            {
+                Id = g.Id,
+                Name = g.Name,
+                CreatedById = g.CreatedById,
+                CreatedAt = g.CreatedAt,
+                MemberCount = g.Members.Count
+            })
+            .ToListAsync(cancellationToken);
     }
 }
