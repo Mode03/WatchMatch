@@ -31,4 +31,12 @@ public class AuthController : ControllerBase
         var response = await _authService.LoginAsync(request, cancellationToken);
         return Ok(response);
     }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<ActionResult<UserResponse>> GetCurrentUser(CancellationToken cancellationToken)
+    {
+        var response = await _authService.GetCurrentUserAsync(cancellationToken);
+        return Ok(response);
+    }
 }

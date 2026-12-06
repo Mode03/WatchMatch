@@ -7,8 +7,10 @@ using WatchMatch.Api.Data;
 using WatchMatch.Api.Entities;
 using WatchMatch.Api.Exceptions;
 using WatchMatch.Api.Filters;
+using WatchMatch.Api.OpenApi;
 using WatchMatch.Api.Options;
 using WatchMatch.Api.Services.Auth;
+using WatchMatch.Api.Services.CurrentUser;
 using WatchMatch.Api.Validators.Auth;
 
 namespace WatchMatch.Api;
@@ -68,12 +70,19 @@ public class Program
         builder.Services.AddScoped<ITokenService, TokenService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
 
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+
         builder.Services.AddControllers(options =>
         {
             options.Filters.Add<ValidationFilter>();
         });
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-        builder.Services.AddOpenApi();
+        builder.Services.AddOpenApi(options =>
+        {
+            options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+            options.AddOperationTransformer<BearerSecurityOperationTransformer>();
+        });
 
         builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
@@ -88,6 +97,11 @@ public class Program
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
+
+            app.UseSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint("/openapi/v1.json", "WatchMatch API");
+            });
         }
 
         app.UseHttpsRedirection();
