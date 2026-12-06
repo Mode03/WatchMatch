@@ -37,4 +37,18 @@ public class GroupsController : ControllerBase
         var response = await _movieGroupService.GetMyGroupsAsync(cancellationToken);
         return Ok(response);
     }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<GroupResponse>> Update(Guid id, UpdateGroupRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _movieGroupService.UpdateAsync(id, request, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        await _movieGroupService.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
 }

@@ -103,4 +103,63 @@ public class MovieGroupService : IMovieGroupService
             })
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<GroupResponse> UpdateAsync(Guid groupId, UpdateGroupRequest request, CancellationToken cancellationToken)
+    {
+        var userId = _currentUserService.GetUserId();
+
+        var group = await _dbContext.MovieGroups
+            .FirstOrDefaultAsync(g => g.Id == groupId, cancellationToken);
+
+        if (group == null)
+        {
+            throw new NotFoundException("Group was not found.");
+        }
+
+        var userIsOwner = group.CreatedById == userId;
+
+        if (!userIsOwner)
+        {
+            throw new ForbiddenException("You are not an owner of this group.");
+        }
+
+        group.Name = request.Name;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var memberCount = await _dbContext.GroupMembers
+            .CountAsync(m => m.GroupId == groupId, cancellationToken);
+
+        return new GroupResponse
+        {
+            Id = group.Id,
+            Name = group.Name,
+            CreatedById = group.CreatedById,
+            CreatedAt = group.CreatedAt,
+            MemberCount = memberCount
+        };
+    }
+
+    public async Task DeleteAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        var userId = _currentUserService.GetUserId();
+
+        var group = await _dbContext.MovieGroups
+            .FirstOrDefaultAsync(g => g.Id == groupId, cancellationToken);
+
+        if (group == null)
+        {
+            throw new NotFoundException("Group was not found.");
+        }
+
+        var userIsOwner = group.CreatedById == userId;
+
+        if (!userIsOwner)
+        {
+            throw new ForbiddenException("You are not an owner of this group.");
+        }
+
+        _dbContext.MovieGroups.Remove(group);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
 }

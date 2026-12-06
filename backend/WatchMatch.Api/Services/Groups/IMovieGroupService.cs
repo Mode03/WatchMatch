@@ -4,7 +4,9 @@ namespace WatchMatch.Api.Services.Groups;
 
 public interface IMovieGroupService
 {
-    public Task<GroupResponse> CreateAsync(CreateGroupRequest request, CancellationToken cancellationToken);
-    public Task<GroupResponse> GetByIdAsync(Guid groupId, CancellationToken cancellationToken);
-    public Task<List<GroupResponse>> GetMyGroupsAsync(CancellationToken cancellationToken);
+    Task<GroupResponse> CreateAsync(CreateGroupRequest request, CancellationToken cancellationToken);
+    Task<GroupResponse> GetByIdAsync(Guid groupId, CancellationToken cancellationToken);
+    Task<List<GroupResponse>> GetMyGroupsAsync(CancellationToken cancellationToken);
+    Task<GroupResponse> UpdateAsync(Guid groupId, UpdateGroupRequest request, CancellationToken cancellationToken);
+    Task DeleteAsync(Guid groupId, CancellationToken cancellationToken);
 }

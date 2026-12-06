@@ -2,5 +2,5 @@
 
 public interface ICurrentUserService
 {
-    public Guid GetUserId();
+    Guid GetUserId();
 }
