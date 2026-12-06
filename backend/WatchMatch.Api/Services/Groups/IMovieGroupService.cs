@@ -9,4 +9,5 @@ public interface IMovieGroupService
     Task<List<GroupResponse>> GetMyGroupsAsync(CancellationToken cancellationToken);
     Task<GroupResponse> UpdateAsync(Guid groupId, UpdateGroupRequest request, CancellationToken cancellationToken);
     Task DeleteAsync(Guid groupId, CancellationToken cancellationToken);
+    Task<List<GroupMemberResponse>> GetMembersAsync(Guid groupId, CancellationToken cancellationToken);
 }

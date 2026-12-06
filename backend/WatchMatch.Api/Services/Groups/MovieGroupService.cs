@@ -153,4 +153,42 @@ public class MovieGroupService : IMovieGroupService
 
         return group;
     }
+
+    public async Task<List<GroupMemberResponse>> GetMembersAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        var userId = _currentUserService.GetUserId();
+
+        var group = await _dbContext.MovieGroups
+            .Where(g => g.Id == groupId)
+            .Select(g => new
+            {
+                g.CreatedById,
+                UserIsMember = g.Members.Any(m => m.UserId == userId)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (group == null)
+        {
+            throw new NotFoundException("Group was not found.");
+        }
+
+        if (!group.UserIsMember)
+        {
+            throw new ForbiddenException("You are not a member of this group.");
+        }
+
+        return await _dbContext.GroupMembers
+            .Where(m => m.GroupId == groupId)
+            .OrderByDescending(m => m.UserId == group.CreatedById)
+            .ThenBy(m => m.JoinedAt)
+            .Select(m => new GroupMemberResponse
+            {
+                UserId = m.UserId,
+                DisplayName = m.User.DisplayName,
+                JoinedAt = m.JoinedAt,
+                IsOwner = m.UserId == group.CreatedById
+            })
+            .ToListAsync(cancellationToken);
+
+    }
 }
