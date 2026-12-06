@@ -11,6 +11,7 @@ using WatchMatch.Api.OpenApi;
 using WatchMatch.Api.Options;
 using WatchMatch.Api.Services.Auth;
 using WatchMatch.Api.Services.CurrentUser;
+using WatchMatch.Api.Services.Groups;
 using WatchMatch.Api.Validators.Auth;
 
 namespace WatchMatch.Api;
@@ -65,6 +66,8 @@ public class Program
 
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString));
+
+        builder.Services.AddScoped<IMovieGroupService, MovieGroupService>();
 
         builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
         builder.Services.AddScoped<ITokenService, TokenService>();
