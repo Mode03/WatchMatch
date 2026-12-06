@@ -65,4 +65,18 @@ public class GroupsController : ControllerBase
         var response = await _movieGroupService.AddMemberAsync(id, request, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, response);
     }
+
+    [HttpDelete("{id:guid}/members/{userId:guid}")]
+    public async Task<ActionResult> RemoveMember(Guid id, Guid userId, CancellationToken cancellationToken)
+    {
+        await _movieGroupService.RemoveMemberAsync(id, userId, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/leave")]
+    public async Task<ActionResult> Leave(Guid id, CancellationToken cancellationToken)
+    {
+        await _movieGroupService.LeaveAsync(id, cancellationToken);
+        return NoContent();
+    }
 }
