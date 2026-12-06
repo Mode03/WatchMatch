@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using WatchMatch.Api.Data;
 using WatchMatch.Api.DTOs.Groups;
 using WatchMatch.Api.Entities;
@@ -11,11 +12,13 @@ public class MovieGroupService : IMovieGroupService
 {
     private readonly AppDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public MovieGroupService(AppDbContext appDbContext, ICurrentUserService currentUserService)
+    public MovieGroupService(AppDbContext appDbContext, ICurrentUserService currentUserService, UserManager<ApplicationUser> userManager)
     {
         _dbContext = appDbContext;
         _currentUserService = currentUserService;
+        _userManager = userManager;
     }
 
     public async Task<GroupResponse> CreateAsync(CreateGroupRequest request, CancellationToken cancellationToken)
@@ -190,5 +193,42 @@ public class MovieGroupService : IMovieGroupService
             })
             .ToListAsync(cancellationToken);
 
+    }
+
+    public async Task<GroupMemberResponse> AddMemberAsync(Guid groupId, AddGroupMemberRequest request, CancellationToken cancellationToken)
+    {
+        var group = await GetOwnedGroupAsync(groupId, cancellationToken);
+
+        var user = await _userManager.FindByEmailAsync(request.Email);
+
+        if (user == null)
+        {
+            throw new NotFoundException("User was not found.");
+        }
+
+        var userIsMember = await _dbContext.GroupMembers
+            .AnyAsync(m => m.GroupId == groupId && m.UserId == user.Id, cancellationToken);
+
+        if (userIsMember)
+        {
+            throw new ConflictException("User is already a member of this group.");
+        }
+
+        var newGroupMember = new GroupMember
+        {
+            GroupId = group.Id,
+            UserId = user.Id
+        };
+
+        _dbContext.GroupMembers.Add(newGroupMember);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return new GroupMemberResponse
+        {
+            UserId = newGroupMember.UserId,
+            DisplayName = user.DisplayName,
+            JoinedAt = newGroupMember.JoinedAt,
+            IsOwner = false
+        };
     }
 }

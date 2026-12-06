@@ -58,4 +58,11 @@ public class GroupsController : ControllerBase
         var response = await _movieGroupService.GetMembersAsync(id, cancellationToken);
         return Ok(response);
     }
+
+    [HttpPost("{id:guid}/members")]
+    public async Task<ActionResult<GroupMemberResponse>> AddMember(Guid id, AddGroupMemberRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _movieGroupService.AddMemberAsync(id, request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, response);
+    }
 }
