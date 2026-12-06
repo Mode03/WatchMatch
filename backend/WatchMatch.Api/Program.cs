@@ -1,8 +1,8 @@
+using System.Text;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using WatchMatch.Api.Data;
 using WatchMatch.Api.Entities;
 using WatchMatch.Api.Exceptions;
@@ -22,10 +22,15 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
+        // Database
         var connectionString = builder.Configuration
             .GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string not found.");
 
+        builder.Services.AddDbContext<AppDbContext>(options =>
+            options.UseNpgsql(connectionString));
+
+        // Identity
         builder.Services
             .AddIdentityCore<ApplicationUser>(options =>
             {
@@ -38,6 +43,10 @@ public class Program
                 options.Password.RequireNonAlphanumeric = false;
             })
             .AddEntityFrameworkStores<AppDbContext>();
+
+        // Authentication, Authorization
+        builder.Services.Configure<JwtSettings>(
+            builder.Configuration.GetSection(JwtSettings.SectionName));
 
         builder.Services.AddAuthentication(options =>
         {
@@ -64,39 +73,43 @@ public class Program
             };
         });
 
-        builder.Services.AddDbContext<AppDbContext>(options =>
-            options.UseNpgsql(connectionString));
+        builder.Services.AddAuthorization();
 
-        builder.Services.AddScoped<IMovieGroupService, MovieGroupService>();
+        // Application services
+        builder.Services.AddHttpContextAccessor();
 
-        builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+        builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
         builder.Services.AddScoped<ITokenService, TokenService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
 
-        builder.Services.AddHttpContextAccessor();
-        builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+        builder.Services.AddScoped<IMovieGroupService, MovieGroupService>();
 
+        // Controllers, Validation
         builder.Services.AddControllers(options =>
         {
             options.Filters.Add<ValidationFilter>();
         });
-        // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
+        builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
+
+        // Exception handling
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+        builder.Services.AddProblemDetails();
+
+        // OpenAPI
         builder.Services.AddOpenApi(options =>
         {
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
             options.AddOperationTransformer<BearerSecurityOperationTransformer>();
         });
 
-        builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
-
-        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-        builder.Services.AddProblemDetails();
-
         var app = builder.Build();
 
+        // HTTP request pipeline
         app.UseExceptionHandler();
 
-        // Configure the HTTP request pipeline.
+        app.UseHttpsRedirection();
+
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
@@ -107,11 +120,8 @@ public class Program
             });
         }
 
-        app.UseHttpsRedirection();
-
         app.UseAuthentication();
         app.UseAuthorization();
-
 
         app.MapControllers();
 
