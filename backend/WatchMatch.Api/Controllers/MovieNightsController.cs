@@ -33,9 +33,23 @@ public class MovieNightsController : ControllerBase
     }
 
     [HttpGet("groups/{groupId:guid}/movie-nights")]
-    public async Task<ActionResult<List<MovieNightResponse>>> GetByGroupIdAsync(Guid groupId, CancellationToken cancellationToken)
+    public async Task<ActionResult<List<MovieNightResponse>>> GetByGroupId(Guid groupId, CancellationToken cancellationToken)
     {
         var response = await _movieNightService.GetByGroupIdAsync(groupId, cancellationToken);
         return Ok(response);
+    }
+
+    [HttpPut("movie-nights/{id:guid}")]
+    public async Task<ActionResult<MovieNightResponse>> Update(Guid id, UpdateMovieNightRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _movieNightService.UpdateAsync(id, request, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpDelete("movie-nights/{id:guid}")]
+    public async Task<ActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        await _movieNightService.DeleteAsync(id, cancellationToken);
+        return NoContent();
     }
 }

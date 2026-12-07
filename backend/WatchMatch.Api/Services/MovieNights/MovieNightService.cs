@@ -2,6 +2,7 @@
 using WatchMatch.Api.Data;
 using WatchMatch.Api.DTOs.MovieNights;
 using WatchMatch.Api.Entities;
+using WatchMatch.Api.Entities.Enums;
 using WatchMatch.Api.Exceptions;
 using WatchMatch.Api.Services.CurrentUser;
 
@@ -136,5 +137,63 @@ public class MovieNightService : IMovieNightService
                 CandidateCount = mn.Candidates.Count
             })
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<MovieNightResponse> UpdateAsync(Guid movieNightId, UpdateMovieNightRequest request, CancellationToken cancellationToken)
+    {
+        var movieNight = await GetOwnedMovieNightAsync(movieNightId, cancellationToken);
+
+        if (movieNight.Status != MovieNightStatus.Open)
+        {
+            throw new ConflictException("Only open movie nights can be updated.");
+        }
+
+        movieNight.Title = request.Title;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var candidateCount = await _dbContext.MovieCandidates
+            .CountAsync(m => m.MovieNightId == movieNightId, cancellationToken);
+
+        return new MovieNightResponse
+        {
+            Id = movieNight.Id,
+            GroupId = movieNight.GroupId,
+            Title = movieNight.Title,
+            Status = movieNight.Status,
+            CreatedAt = movieNight.CreatedAt,
+            SelectedMovieCandidateId = movieNight.SelectedMovieCandidateId,
+            CandidateCount = candidateCount
+        };
+    }
+
+    public async Task DeleteAsync(Guid movieNightId, CancellationToken cancellationToken)
+    {
+        var movieNight = await GetOwnedMovieNightAsync(movieNightId, cancellationToken);
+
+        _dbContext.MovieNights.Remove(movieNight);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<MovieNight> GetOwnedMovieNightAsync(Guid movieNightId, CancellationToken cancellationToken)
+    {
+        var userId = _currentUserService.GetUserId();
+
+        var movieNight = await _dbContext.MovieNights
+            .Include(mn => mn.Group)
+            .FirstOrDefaultAsync(mn => mn.Id == movieNightId, cancellationToken);
+
+        if (movieNight == null)
+        {
+            throw new NotFoundException("Movie night was not found.");
+        }
+
+        var isUserOwner = movieNight.Group.CreatedById == userId;
+
+        if (!isUserOwner)
+        {
+            throw new ForbiddenException("You are not an owner of this group.");
+        }
+
+        return movieNight;
     }
 }
