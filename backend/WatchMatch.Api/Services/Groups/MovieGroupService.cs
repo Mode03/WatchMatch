@@ -93,7 +93,6 @@ public class MovieGroupService : IMovieGroupService
         var userId = _currentUserService.GetUserId();
 
         return await _dbContext.MovieGroups
-            .AsNoTracking()
             .Where(g => g.Members.Any(member => member.UserId == userId))
             .OrderByDescending(g => g.CreatedAt)
             .Select(g => new GroupResponse

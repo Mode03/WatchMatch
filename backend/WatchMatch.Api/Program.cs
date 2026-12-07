@@ -1,8 +1,9 @@
-using System.Text;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using System.Text.Json.Serialization;
 using WatchMatch.Api.Data;
 using WatchMatch.Api.Entities;
 using WatchMatch.Api.Exceptions;
@@ -12,6 +13,7 @@ using WatchMatch.Api.Options;
 using WatchMatch.Api.Services.Auth;
 using WatchMatch.Api.Services.CurrentUser;
 using WatchMatch.Api.Services.Groups;
+using WatchMatch.Api.Services.MovieNights;
 using WatchMatch.Api.Validators.Auth;
 
 namespace WatchMatch.Api;
@@ -83,11 +85,17 @@ public class Program
         builder.Services.AddScoped<IAuthService, AuthService>();
 
         builder.Services.AddScoped<IMovieGroupService, MovieGroupService>();
+        builder.Services.AddScoped<IMovieNightService, MovieNightService>();
 
         // Controllers, Validation
         builder.Services.AddControllers(options =>
         {
             options.Filters.Add<ValidationFilter>();
+        })
+        .AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(
+                new JsonStringEnumConverter());
         });
 
         builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
