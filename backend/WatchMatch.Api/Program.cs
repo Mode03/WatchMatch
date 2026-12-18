@@ -82,7 +82,7 @@ public class Program
         builder.Services.Configure<TmdbSettings>(
             builder.Configuration.GetSection(TmdbSettings.SectionName));
 
-        builder.Services.AddHttpClient<TmdbClient>(client =>
+        builder.Services.AddHttpClient<ITmdbClient, TmdbClient>(client =>
         {
             client.BaseAddress = new Uri("https://api.themoviedb.org/3/");
         });
