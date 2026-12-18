@@ -14,6 +14,7 @@ using WatchMatch.Api.Services.Auth;
 using WatchMatch.Api.Services.CurrentUser;
 using WatchMatch.Api.Services.Groups;
 using WatchMatch.Api.Services.MovieNights;
+using WatchMatch.Api.Services.Tmdb;
 using WatchMatch.Api.Validators.Auth;
 
 namespace WatchMatch.Api;
@@ -80,6 +81,11 @@ public class Program
         // TMDB
         builder.Services.Configure<TmdbSettings>(
             builder.Configuration.GetSection(TmdbSettings.SectionName));
+
+        builder.Services.AddHttpClient<TmdbClient>(client =>
+        {
+            client.BaseAddress = new Uri("https://api.themoviedb.org/3/");
+        });
 
         // Application services
         builder.Services.AddHttpContextAccessor();
