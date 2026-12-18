@@ -77,6 +77,10 @@ public class Program
 
         builder.Services.AddAuthorization();
 
+        // TMDB
+        builder.Services.Configure<TmdbSettings>(
+            builder.Configuration.GetSection(TmdbSettings.SectionName));
+
         // Application services
         builder.Services.AddHttpContextAccessor();
 
