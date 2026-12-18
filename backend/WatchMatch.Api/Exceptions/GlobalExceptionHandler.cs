@@ -21,19 +21,20 @@ public class GlobalExceptionHandler : IExceptionHandler
             ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden"),
             BadRequestException => (StatusCodes.Status400BadRequest, "Bad request"),
             UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
+            ExternalServiceException => (StatusCodes.Status502BadGateway, "External service error"),
             _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred")
         };
 
-        if (statusCode == StatusCodes.Status500InternalServerError)
+        if (statusCode >= 500)
         {
-            _logger.LogError(exception, "Unhandled exception");
+            _logger.LogError(exception, "Request failed with status code {StatusCode}", statusCode);
         }
 
         var problem = new ProblemDetails
         {
             Status = statusCode,
             Title = title,
-            Detail = statusCode == StatusCodes.Status500InternalServerError ? null : exception.Message
+            Detail = statusCode >= 500 ? null : exception.Message
         };
 
         httpContext.Response.StatusCode = statusCode;

@@ -1,6 +1,9 @@
 ﻿using Microsoft.Extensions.Options;
+using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using WatchMatch.Api.DTOs.Tmdb;
+using WatchMatch.Api.Exceptions;
 using WatchMatch.Api.Options;
 
 namespace WatchMatch.Api.Services.Tmdb;
@@ -23,13 +26,45 @@ public class TmdbClient : ITmdbClient
 
     public async Task<TmdbMovieResponse> GetMovieByIdAsync(int tmdbMovieId, CancellationToken cancellationToken)
     {
-        var result = await _httpClient.GetFromJsonAsync<TmdbMovieResponse>($"movie/{tmdbMovieId}", cancellationToken);
-
-        if (result == null)
+        if (tmdbMovieId <= 0)
         {
-            throw new InvalidOperationException("TMDB returned an empty movie response.");
+            throw new BadRequestException("TMDB movie ID must be greater than zero.");
         }
 
-        return result;
+        try
+        {
+            using var response = await _httpClient.GetAsync($"movie/{tmdbMovieId}", cancellationToken);
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new NotFoundException("Movie was not found.");
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new ExternalServiceException($"TMDB returned HTTP {(int)response.StatusCode}.");
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<TmdbMovieResponse>(cancellationToken: cancellationToken);
+
+            if (result == null)
+            {
+                throw new ExternalServiceException("TMDB returned an empty movie response.");
+            }
+
+            return result;
+        }
+        catch (HttpRequestException exception)
+        {
+            throw new ExternalServiceException("Could not communicate with TMDB.", exception);
+        }
+        catch (JsonException exception)
+        {
+            throw new ExternalServiceException("TMDB returned an invalid movie response.", exception);
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new ExternalServiceException("TMDB request timed out.", exception);
+        }
     }
 }
